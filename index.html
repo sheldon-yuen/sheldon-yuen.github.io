@@ -347,11 +347,14 @@
                                 <select id="upload-parent-folder-select" onchange="handleParentFolderChange()" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 text-xs font-medium tracking-[0.12em] uppercase focus:border-sky-600 focus:outline-none">
                                     <!-- populated dynamically -->
                                 </select>
-                                <input type="text" id="upload-new-parent-input" maxlength="60" placeholder="Type new folder name" class="hidden w-full mt-2 px-3.5 py-2.5 bg-white border border-slate-300 text-xs uppercase focus:border-sky-600 focus:outline-none">
+                                <input type="text" id="upload-new-parent-input" maxlength="60" placeholder="Type new parent folder" class="hidden w-full mt-2 px-3.5 py-2.5 bg-white border border-slate-300 text-xs uppercase focus:border-sky-600 focus:outline-none">
                             </div>
                             <div>
-                                <label class="block text-[11px] tracking-[0.22em] text-slate-600 uppercase mb-1.5">SUB-FOLDER (OPTIONAL)</label>
-                                <input type="text" id="upload-subfolder-input" maxlength="60" placeholder="e.g. match1" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 text-xs uppercase focus:border-sky-600 focus:outline-none">
+                                <label class="block text-[11px] tracking-[0.22em] text-slate-600 uppercase mb-1.5">SUB-FOLDER</label>
+                                <select id="upload-sub-folder-select" onchange="handleSubFolderChange()" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 text-xs font-medium tracking-[0.12em] uppercase focus:border-sky-600 focus:outline-none">
+                                    <!-- populated dynamically -->
+                                </select>
+                                <input type="text" id="upload-new-sub-input" maxlength="60" placeholder="Type new sub-folder" class="hidden w-full mt-2 px-3.5 py-2.5 bg-white border border-slate-300 text-xs uppercase focus:border-sky-600 focus:outline-none">
                             </div>
                         </div>
 
@@ -642,7 +645,7 @@
 
         function openArchiveDB() {
             return new Promise((resolve, reject) => {
-                const request = indexedDB.open(DB_NAME, 13);
+                const request = indexedDB.open(DB_NAME, 14);
                 request.onupgradeneeded = (e) => {
                     const db = e.target.result;
                     if (!db.objectStoreNames.contains(STORE_NAME)) {
@@ -1169,7 +1172,7 @@
 
         function populateFolderDropdownOptions() {
             const cat = document.getElementById('upload-category-select').value;
-            const select = document.getElementById('upload-parent-folder-select');
+            const parentSelect = document.getElementById('upload-parent-folder-select');
             const items = state.items[cat] || [];
             
             const topFolders = new Set(['general']);
@@ -1179,24 +1182,65 @@
                 topFolders.add(top);
             });
 
-            let optionsHtml = '';
+            let parentHtml = '';
             topFolders.forEach(folder => {
-                optionsHtml += `<option value="${folder}">${folder.toUpperCase()}</option>`;
+                parentHtml += `<option value="${folder}">${folder.toUpperCase()}</option>`;
             });
-            optionsHtml += `<option value="__new__">+ CREATE NEW FOLDER...</option>`;
-            select.innerHTML = optionsHtml;
+            parentHtml += `<option value="__new__">+ CREATE NEW FOLDER...</option>`;
+            parentSelect.innerHTML = parentHtml;
             handleParentFolderChange();
         }
 
         function handleParentFolderChange() {
-            const select = document.getElementById('upload-parent-folder-select');
-            const newInput = document.getElementById('upload-new-parent-input');
-            if (select.value === '__new__') {
-                newInput.classList.remove('hidden');
-                newInput.focus();
+            const parentSelect = document.getElementById('upload-parent-folder-select');
+            const newParentInput = document.getElementById('upload-new-parent-input');
+            const subSelect = document.getElementById('upload-sub-folder-select');
+            const newSubInput = document.getElementById('upload-new-sub-input');
+
+            if (parentSelect.value === '__new__') {
+                newParentInput.classList.remove('hidden');
+                newParentInput.focus();
+                subSelect.innerHTML = `<option value="__new__">+ CREATE NEW SUB-FOLDER...</option>`;
+                newSubInput.classList.remove('hidden');
+                newSubInput.focus();
+                return;
             } else {
-                newInput.classList.add('hidden');
-                newInput.value = '';
+                newParentInput.classList.add('hidden');
+                newParentInput.value = '';
+            }
+
+            // Populate sub-folders for selected parent
+            const cat = document.getElementById('upload-category-select').value;
+            const items = state.items[cat] || [];
+            const parentVal = parentSelect.value;
+            const subFolders = new Set(['(none - root)']);
+
+            items.forEach(i => {
+                const sf = (i.subfolder || 'general').toLowerCase();
+                if (sf.startsWith(parentVal + '/')) {
+                    const sub = sf.substring(parentVal.length + 1);
+                    if (sub) subFolders.add(sub);
+                }
+            });
+
+            let subHtml = '';
+            subFolders.forEach(sub => {
+                subHtml += `<option value="${sub}">${sub.toUpperCase()}</option>`;
+            });
+            subHtml += `<option value="__new__">+ CREATE NEW SUB-FOLDER...</option>`;
+            subSelect.innerHTML = subHtml;
+            handleSubFolderChange();
+        }
+
+        function handleSubFolderChange() {
+            const subSelect = document.getElementById('upload-sub-folder-select');
+            const newSubInput = document.getElementById('upload-new-sub-input');
+            if (subSelect.value === '__new__') {
+                newSubInput.classList.remove('hidden');
+                newSubInput.focus();
+            } else {
+                newSubInput.classList.add('hidden');
+                newSubInput.value = '';
             }
         }
 
@@ -1283,10 +1327,18 @@
             const target = document.getElementById('upload-category-select').value;
             const parentSelect = document.getElementById('upload-parent-folder-select').value;
             const newParentInput = document.getElementById('upload-new-parent-input').value.trim().toLowerCase();
-            const subfolderInput = document.getElementById('upload-subfolder-input').value.trim().toLowerCase();
+            const subSelect = document.getElementById('upload-sub-folder-select').value;
+            const newSubInput = document.getElementById('upload-new-sub-input').value.trim().toLowerCase();
 
             let parentFolder = parentSelect === '__new__' ? (newParentInput || 'general') : parentSelect;
-            let finalSubfolder = subfolderInput ? `${parentFolder}/${subfolderInput}` : parentFolder;
+            let subFolder = '';
+            if (subSelect === '__new__') {
+                subFolder = newSubInput;
+            } else if (subSelect && subSelect !== '(none - root)') {
+                subFolder = subSelect;
+            }
+
+            let finalSubfolder = subFolder ? `${parentFolder}/${subFolder}` : parentFolder;
 
             const customTitle = document.getElementById('upload-title-input').value.trim();
             const caption = document.getElementById('upload-caption-input').value.trim();
@@ -1310,7 +1362,6 @@
             clearPendingFiles();
             document.getElementById('upload-title-input').value = '';
             document.getElementById('upload-caption-input').value = '';
-            document.getElementById('upload-subfolder-input').value = '';
             document.getElementById('set-as-cover-checkbox').checked = false;
 
             btn.textContent = "PUBLISH TO ARCHIVE";
