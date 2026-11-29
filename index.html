@@ -212,7 +212,7 @@
                 </div>
 
                 <div class="flex items-center gap-3 shrink-0">
-                    <span id="detail-photo-count" class="text-xs tracking-[0.22em] text-slate-200 uppercase drop-shadow">0 PHOTOS</span>
+                    <span id="detail-photo-count" class="text-xs tracking-[0.22em] text-slate-200 uppercase drop-shadow">0 ITEMS</span>
                     <button id="detail-upload-btn" onclick="openStudioDrawer(state.activeDetailCategory)" class="hidden px-4 py-2 bg-white hover:bg-sky-400 text-slate-950 font-semibold text-xs tracking-[0.2em] uppercase transition-colors items-center gap-2 shadow-lg">
                         <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                         <span>ADD PHOTOS</span>
@@ -221,8 +221,13 @@
             </div>
         </div>
 
-        <div id="subfolder-tabs-bar" class="flex items-center gap-2 overflow-x-auto pb-4 mb-6 border-b border-blueprint-border"></div>
+        <!-- BREADCRUMBS & FOLDER NAVIGATION BAR -->
+        <div id="folder-breadcrumb-bar" class="flex items-center gap-2 flex-wrap pb-4 mb-6 border-b border-blueprint-border text-xs uppercase tracking-[0.18em]"></div>
 
+        <!-- FOLDERS GRID VIEW -->
+        <div id="subfolders-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-8"></div>
+
+        <!-- PHOTOS GRID VIEW -->
         <div id="detail-photos-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
     </section>
 
@@ -330,7 +335,7 @@
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                             <div>
                                 <label class="block text-[11px] tracking-[0.22em] text-slate-600 uppercase mb-1.5">TARGET GATEWAY</label>
-                                <select id="upload-category-select" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 text-xs font-medium tracking-[0.12em] uppercase focus:border-sky-600 focus:outline-none">
+                                <select id="upload-category-select" onchange="populateFolderDropdownOptions()" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 text-xs font-medium tracking-[0.12em] uppercase focus:border-sky-600 focus:outline-none">
                                     <option value="robotics">01 — ROBOTICS</option>
                                     <option value="lego">02 — LEGO</option>
                                     <option value="photography">03 — PHOTOGRAPHY</option>
@@ -338,25 +343,34 @@
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-[11px] tracking-[0.22em] text-slate-600 uppercase mb-1.5">SUB-FOLDER (E.G. COMPETITION1)</label>
-                                <input type="text" id="upload-subfolder-input" maxlength="40" value="general" placeholder="e.g. competition1" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 text-xs uppercase focus:border-sky-600 focus:outline-none">
+                                <label class="block text-[11px] tracking-[0.22em] text-slate-600 uppercase mb-1.5">PARENT FOLDER</label>
+                                <select id="upload-parent-folder-select" onchange="handleParentFolderChange()" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 text-xs font-medium tracking-[0.12em] uppercase focus:border-sky-600 focus:outline-none">
+                                    <!-- populated dynamically -->
+                                </select>
+                                <input type="text" id="upload-new-parent-input" maxlength="60" placeholder="Type new folder name" class="hidden w-full mt-2 px-3.5 py-2.5 bg-white border border-slate-300 text-xs uppercase focus:border-sky-600 focus:outline-none">
                             </div>
+                            <div>
+                                <label class="block text-[11px] tracking-[0.22em] text-slate-600 uppercase mb-1.5">SUB-FOLDER (OPTIONAL)</label>
+                                <input type="text" id="upload-subfolder-input" maxlength="60" placeholder="e.g. match1" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 text-xs uppercase focus:border-sky-600 focus:outline-none">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-[11px] tracking-[0.22em] text-slate-600 uppercase mb-1.5">ENTRY TITLE</label>
                                 <input type="text" id="upload-title-input" maxlength="80" placeholder="Photo title" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 text-xs focus:border-sky-600 focus:outline-none">
                             </div>
-                        </div>
-
-                        <div>
-                            <label class="block text-[11px] tracking-[0.22em] text-slate-600 uppercase mb-1.5">CAPTION / TECHNICAL NOTE</label>
-                            <input type="text" id="upload-caption-input" maxlength="220" placeholder="e.g., Autonomous line-following sensor test" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 text-xs focus:border-sky-600 focus:outline-none">
+                            <div>
+                                <label class="block text-[11px] tracking-[0.22em] text-slate-600 uppercase mb-1.5">CAPTION / TECHNICAL NOTE</label>
+                                <input type="text" id="upload-caption-input" maxlength="220" placeholder="e.g., Sensor test" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 text-xs focus:border-sky-600 focus:outline-none">
+                            </div>
                         </div>
 
                         <div id="studio-dropzone" onclick="document.getElementById('studio-file-input').click()" class="cursor-pointer border-2 border-dashed border-sky-600/50 hover:border-sky-600 bg-white/80 hover:bg-sky-50/60 p-7 text-center transition-all">
                             <input type="file" id="studio-file-input" accept="image/*" multiple class="hidden" onchange="handleFilesSelected(event)">
                             <i data-lucide="upload" class="w-7 h-7 text-sky-600 mx-auto mb-2"></i>
                             <p class="text-xs font-semibold tracking-[0.18em] uppercase text-slate-800">CLICK OR DRAG &amp; DROP PHOTOS HERE</p>
-                            <p class="text-[11px] text-slate-500 mt-1">Saved into selected gateway &amp; sub-folder</p>
+                            <p class="text-[11px] text-slate-500 mt-1">Saved into selected gateway &amp; folder path</p>
                         </div>
 
                         <div id="selected-files-preview" class="hidden space-y-2">
@@ -444,7 +458,7 @@
                 <!-- TAB 4: PHOTO DESCRIPTIONS -->
                 <div id="studio-pane-descriptions" class="hidden space-y-5">
                     <div class="flex items-center justify-between pb-3 border-b border-blueprint-border">
-                        <span class="text-xs uppercase tracking-[0.2em] text-sky-700 font-semibold">EDIT CAPTIONS &amp; SUB-FOLDERS</span>
+                        <span class="text-xs uppercase tracking-[0.2em] text-sky-700 font-semibold">EDIT CAPTIONS &amp; FOLDERS</span>
                         <select id="desc-filter-select" onchange="renderStudioDescriptionsList()" class="px-3 py-1.5 bg-white border border-slate-300 text-xs uppercase tracking-[0.12em]">
                             <option value="robotics">01 — ROBOTICS</option>
                             <option value="lego">02 — LEGO</option>
@@ -594,7 +608,7 @@
             isUnlocked: false,
             activeView: 'home',
             activeDetailCategory: "robotics",
-            activeSubFolder: "ALL",
+            currentFolderPath: "",
             instagramAccounts: [
                 { name: "@sheldon.builds", url: "https://instagram.com" },
                 { name: "@sheldon.shots", url: "https://instagram.com" }
@@ -628,7 +642,7 @@
 
         function openArchiveDB() {
             return new Promise((resolve, reject) => {
-                const request = indexedDB.open(DB_NAME, 8);
+                const request = indexedDB.open(DB_NAME, 13);
                 request.onupgradeneeded = (e) => {
                     const db = e.target.result;
                     if (!db.objectStoreNames.contains(STORE_NAME)) {
@@ -667,7 +681,7 @@
                                     if (parsed.items[k] && parsed.items[k].length > 0) {
                                         state.items[k] = parsed.items[k].map(item => ({
                                             ...item,
-                                            subfolder: item.subfolder || 'general'
+                                            subfolder: (item.subfolder || 'general').toLowerCase().replace(/\\/g, '/')
                                         }));
                                     }
                                 });
@@ -870,7 +884,6 @@
                         bottomContent = `<div class="pt-3 border-t border-slate-100 flex items-center justify-end text-[11px]"><button onclick="deleteProject('${proj.id}')" class="text-rose-600 hover:underline uppercase tracking-[0.14em]">DELETE</button></div>`;
                     }
                 } else {
-                    // No description: URL/Link sits right under the title
                     if (hasLink) {
                         middleContent = `<div class="mt-1"><a href="${proj.link}" target="_blank" class="inline-flex items-center gap-1 text-xs text-sky-700 font-semibold hover:underline uppercase tracking-[0.14em] truncate max-w-full"><span>${proj.link}</span> <i data-lucide="external-link" class="w-3 h-3"></i></a></div>`;
                     }
@@ -948,8 +961,14 @@
         function openCategoryDetail(key) {
             state.activeView = 'detail';
             state.activeDetailCategory = key;
-            state.activeSubFolder = "ALL";
+            state.currentFolderPath = "";
             renderUI();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function navigateToFolder(path) {
+            state.currentFolderPath = path;
+            renderCategoryDetailContent();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
@@ -974,24 +993,78 @@
             document.getElementById('detail-cat-desc').textContent = state.categoryDescriptions[key] || meta.description;
             document.getElementById('detail-header-bg').style.backgroundImage = `url('${cover}')`;
 
-            const subfolders = ["ALL", ...new Set(allItems.map(i => (i.subfolder || 'general').toLowerCase()))];
-            
-            const tabsBar = document.getElementById('subfolder-tabs-bar');
-            tabsBar.innerHTML = subfolders.map(folder => {
-                const isActive = state.activeSubFolder.toLowerCase() === folder.toLowerCase();
-                const count = folder === 'all' ? allItems.length : allItems.filter(i => (i.subfolder || 'general').toLowerCase() === folder).length;
-                return `
-                    <button onclick="switchSubFolder('${folder}')" class="px-3.5 py-1.5 text-[11px] uppercase tracking-[0.18em] border transition-colors whitespace-nowrap ${isActive ? 'bg-sky-700 text-white border-sky-700 font-semibold' : 'bg-white border-slate-300 text-slate-700 hover:border-slate-900'}">
-                        ${folder} (${count})
-                    </button>
-                `;
-            }).join('');
+            const breadcrumbBar = document.getElementById('folder-breadcrumb-bar');
+            let breadcrumbHtml = `<button onclick="navigateToFolder('')" class="hover:text-sky-700 font-semibold">📁 ${meta.title}</button>`;
+            if (state.currentFolderPath) {
+                const parts = state.currentFolderPath.split('/');
+                let accumulated = '';
+                parts.forEach((part, idx) => {
+                    accumulated = accumulated ? accumulated + '/' + part : part;
+                    if (idx === parts.length - 1) {
+                        breadcrumbHtml += ` <span class="text-slate-400">/</span> <span class="text-sky-700 font-bold">${part.toUpperCase()}</span>`;
+                    } else {
+                        breadcrumbHtml += ` <span class="text-slate-400">/</span> <button onclick="navigateToFolder('${accumulated}')" class="hover:text-sky-700 font-semibold">${part.toUpperCase()}</button>`;
+                    }
+                });
+            }
+            breadcrumbBar.innerHTML = breadcrumbHtml;
 
-            const filteredItems = state.activeSubFolder.toLowerCase() === 'all' 
-                ? allItems 
-                : allItems.filter(i => (i.subfolder || 'general').toLowerCase() === state.activeSubFolder.toLowerCase());
+            const currentPrefix = state.currentFolderPath ? state.currentFolderPath.toLowerCase() + '/' : '';
+            const subfoldersMap = new Map();
+            const directPhotos = [];
 
-            document.getElementById('detail-photo-count').textContent = `${filteredItems.length} ITEM${filteredItems.length === 1 ? '' : 'S'}`;
+            allItems.forEach(item => {
+                const sf = (item.subfolder || 'general').toLowerCase();
+                if (!state.currentFolderPath) {
+                    if (sf.includes('/')) {
+                        const topFolder = sf.split('/')[0];
+                        subfoldersMap.set(topFolder, (subfoldersMap.get(topFolder) || 0) + 1);
+                    } else if (sf === 'general') {
+                        directPhotos.push(item);
+                    } else {
+                        subfoldersMap.set(sf, (subfoldersMap.get(sf) || 0) + 1);
+                    }
+                } else {
+                    if (sf === state.currentFolderPath.toLowerCase()) {
+                        directPhotos.push(item);
+                    } else if (sf.startsWith(currentPrefix)) {
+                        const remainder = sf.substring(currentPrefix.length);
+                        const nextFolder = remainder.split('/')[0];
+                        const subPath = state.currentFolderPath.toLowerCase() + '/' + nextFolder;
+                        subfoldersMap.set(subPath, (subfoldersMap.get(subPath) || 0) + 1);
+                    }
+                }
+            });
+
+            const subfoldersGrid = document.getElementById('subfolders-grid');
+            const subfoldersArr = Array.from(subfoldersMap.entries());
+
+            if (subfoldersArr.length > 0) {
+                subfoldersGrid.classList.remove('hidden');
+                subfoldersGrid.innerHTML = subfoldersArr.map(([folderKey, count]) => {
+                    const displayName = folderKey.includes('/') ? folderKey.split('/').pop() : folderKey;
+                    const targetPath = folderKey.includes('/') ? folderKey : (state.currentFolderPath ? state.currentFolderPath + '/' + folderKey : folderKey);
+                    return `
+                        <div onclick="navigateToFolder('${targetPath}')" class="bg-white border border-blueprint-border hover:border-sky-600 p-5 cursor-pointer flex items-center justify-between group shadow-2xs transition-all">
+                            <div class="flex items-center gap-3.5 min-w-0">
+                                <div class="w-10 h-10 bg-sky-50 text-sky-700 border border-blueprint-border flex items-center justify-center shrink-0 group-hover:bg-sky-600 group-hover:text-white transition-colors">
+                                    <i data-lucide="folder" class="w-5 h-5"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <h4 class="font-display font-bold text-xs sm:text-sm uppercase text-slate-900 truncate group-hover:text-sky-700 transition-colors">${displayName}</h4>
+                                    <p class="text-[10px] text-slate-500 uppercase tracking-[0.16em] mt-0.5">${count} ITEM${count === 1 ? '' : 'S'}</p>
+                                </div>
+                            </div>
+                            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 group-hover:text-sky-700 group-hover:translate-x-1 transition-all shrink-0"></i>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                subfoldersGrid.classList.add('hidden');
+                subfoldersGrid.innerHTML = '';
+            }
+
+            document.getElementById('detail-photo-count').textContent = `${directPhotos.length} PHOTO${directPhotos.length === 1 ? '' : 'S'}`;
 
             const uploadBtn = document.getElementById('detail-upload-btn');
             if (state.isUnlocked) {
@@ -1003,20 +1076,25 @@
             }
 
             const grid = document.getElementById('detail-photos-grid');
-            if (filteredItems.length === 0) {
+            if (directPhotos.length === 0 && subfoldersArr.length === 0) {
                 grid.innerHTML = `
                     <div class="col-span-full py-16 text-center border border-dashed border-blueprint-border bg-white/50">
-                        <p class="text-xs uppercase tracking-[0.2em] text-slate-500 mb-2">NO ITEMS FOUND IN THIS FOLDER</p>
+                        <p class="text-xs uppercase tracking-[0.2em] text-slate-500 mb-2">THIS FOLDER IS EMPTY</p>
                     </div>
                 `;
                 return;
             }
 
-            grid.innerHTML = filteredItems.map((item, idx) => `
+            if (directPhotos.length === 0) {
+                grid.innerHTML = '';
+                return;
+            }
+
+            grid.innerHTML = directPhotos.map((item, idx) => `
                 <div class="bg-white border border-blueprint-border overflow-hidden group flex flex-col shadow-sm hover:shadow-md transition-shadow">
                     <div class="relative aspect-video sm:aspect-square overflow-hidden bg-slate-950 cursor-pointer" onclick="openLightboxForFiltered('${key}', '${item.id}')">
                         <img src="${item.url}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
-                        <div class="absolute top-3 left-3 bg-slate-900/80 backdrop-blur-sm text-white px-2 py-1 text-[10px] tracking-[0.2em] uppercase border border-slate-700">📁 ${item.subfolder || 'general'}</div>
+                        <div class="absolute top-3 left-3 bg-slate-900/80 backdrop-blur-sm text-white px-2 py-1 text-[10px] tracking-[0.2em] uppercase border border-slate-700">📁 ${item.subfolder}</div>
                     </div>
                     <div class="p-4 sm:p-5 flex flex-col flex-grow justify-between space-y-3">
                         <div>
@@ -1036,11 +1114,6 @@
                     </div>
                 </div>
             `).join('');
-        }
-
-        function switchSubFolder(folderName) {
-            state.activeSubFolder = folderName;
-            renderCategoryDetailContent();
         }
 
         function handleStudioButtonClick() {
@@ -1088,10 +1161,43 @@
                 switchStudioTab('projects');
             } else {
                 document.getElementById('upload-category-select').value = defaultTab;
-                document.getElementById('upload-subfolder-input').value = 'general';
+                populateFolderDropdownOptions();
                 switchStudioTab('upload');
             }
             populateSettingsForm();
+        }
+
+        function populateFolderDropdownOptions() {
+            const cat = document.getElementById('upload-category-select').value;
+            const select = document.getElementById('upload-parent-folder-select');
+            const items = state.items[cat] || [];
+            
+            const topFolders = new Set(['general']);
+            items.forEach(i => {
+                const sf = (i.subfolder || 'general').toLowerCase();
+                const top = sf.includes('/') ? sf.split('/')[0] : sf;
+                topFolders.add(top);
+            });
+
+            let optionsHtml = '';
+            topFolders.forEach(folder => {
+                optionsHtml += `<option value="${folder}">${folder.toUpperCase()}</option>`;
+            });
+            optionsHtml += `<option value="__new__">+ CREATE NEW FOLDER...</option>`;
+            select.innerHTML = optionsHtml;
+            handleParentFolderChange();
+        }
+
+        function handleParentFolderChange() {
+            const select = document.getElementById('upload-parent-folder-select');
+            const newInput = document.getElementById('upload-new-parent-input');
+            if (select.value === '__new__') {
+                newInput.classList.remove('hidden');
+                newInput.focus();
+            } else {
+                newInput.classList.add('hidden');
+                newInput.value = '';
+            }
         }
 
         function switchStudioTab(tabName) {
@@ -1106,6 +1212,7 @@
                     btn.className = "studio-tab-btn pb-3 text-xs tracking-[0.2em] uppercase font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-900 whitespace-nowrap";
                 }
             });
+            if (tabName === 'upload') populateFolderDropdownOptions();
             if (tabName === 'projects') renderStudioProjectsList();
             if (tabName === 'manage') renderStudioManageList();
             if (tabName === 'descriptions') renderStudioDescriptionsList();
@@ -1174,7 +1281,13 @@
             btn.disabled = true;
 
             const target = document.getElementById('upload-category-select').value;
-            const subfolder = document.getElementById('upload-subfolder-input').value.trim().toLowerCase() || 'general';
+            const parentSelect = document.getElementById('upload-parent-folder-select').value;
+            const newParentInput = document.getElementById('upload-new-parent-input').value.trim().toLowerCase();
+            const subfolderInput = document.getElementById('upload-subfolder-input').value.trim().toLowerCase();
+
+            let parentFolder = parentSelect === '__new__' ? (newParentInput || 'general') : parentSelect;
+            let finalSubfolder = subfolderInput ? `${parentFolder}/${subfolderInput}` : parentFolder;
+
             const customTitle = document.getElementById('upload-title-input').value.trim();
             const caption = document.getElementById('upload-caption-input').value.trim();
             const setAsCover = document.getElementById('set-as-cover-checkbox').checked;
@@ -1184,7 +1297,7 @@
                 const newItem = {
                     id: 'item-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7),
                     title: title.toUpperCase(),
-                    subfolder: subfolder,
+                    subfolder: finalSubfolder,
                     caption: caption,
                     url: fileObj.url,
                     date: new Date().toISOString().split('T')[0].substring(0, 7)
@@ -1197,6 +1310,7 @@
             clearPendingFiles();
             document.getElementById('upload-title-input').value = '';
             document.getElementById('upload-caption-input').value = '';
+            document.getElementById('upload-subfolder-input').value = '';
             document.getElementById('set-as-cover-checkbox').checked = false;
 
             btn.textContent = "PUBLISH TO ARCHIVE";
@@ -1281,7 +1395,7 @@
                     <img src="${item.url}" class="w-16 h-16 object-cover border border-slate-200 shrink-0">
                     <div class="flex-grow min-w-0">
                         <div class="flex items-center gap-2 text-[10px] tracking-[0.18em] text-slate-500 uppercase mb-0.5">
-                            <span class="text-sky-700 font-semibold">${item.catKey} / ${item.subfolder || 'general'}</span>
+                            <span class="text-sky-700 font-semibold">${item.catKey} / ${item.subfolder}</span>
                         </div>
                         <h4 class="font-display font-bold text-xs uppercase text-slate-900 truncate">${item.title}</h4>
                         <p class="text-[11px] text-slate-600 truncate mt-0.5">${item.caption || 'No caption'}</p>
@@ -1314,8 +1428,8 @@
                                 <input type="text" id="edit-title-${item.id}" value="${item.title}" class="w-full px-3 py-1.5 bg-slate-50 border border-slate-300 text-xs font-bold uppercase">
                             </div>
                             <div>
-                                <label class="block text-[10px] tracking-[0.2em] text-slate-500 uppercase mb-1">SUB-FOLDER</label>
-                                <input type="text" id="edit-subfolder-${item.id}" value="${item.subfolder || 'general'}" class="w-full px-3 py-1.5 bg-slate-50 border border-slate-300 text-xs uppercase">
+                                <label class="block text-[10px] tracking-[0.2em] text-slate-500 uppercase mb-1">FOLDER PATH</label>
+                                <input type="text" id="edit-subfolder-${item.id}" value="${item.subfolder}" class="w-full px-3 py-1.5 bg-slate-50 border border-slate-300 text-xs uppercase">
                             </div>
                         </div>
                     </div>
@@ -1335,7 +1449,7 @@
             if (!item) return;
 
             const newTitle = document.getElementById(`edit-title-${itemId}`).value.trim();
-            const newSubfolder = document.getElementById(`edit-subfolder-${itemId}`).value.trim().toLowerCase();
+            const newSubfolder = document.getElementById(`edit-subfolder-${itemId}`).value.trim().toLowerCase().replace(/\\/g, '/');
             const newCaption = document.getElementById(`edit-caption-${itemId}`).value.trim();
 
             item.title = newTitle ? newTitle.toUpperCase() : "UNTITLED";
@@ -1480,7 +1594,7 @@
             const idx = state.items[catKey].findIndex(i => i.id === itemId);
             const meta = CATEGORIES_META[catKey];
             document.getElementById('lb-num').textContent = `0${idx + 1}`;
-            document.getElementById('lb-cat').textContent = `${meta.title} / ${item.subfolder || 'general'}`;
+            document.getElementById('lb-cat').textContent = `${meta.title} / ${item.subfolder}`;
             document.getElementById('lb-img').src = item.url;
             document.getElementById('lb-title').textContent = item.title;
             document.getElementById('lb-caption').textContent = item.caption || '';
